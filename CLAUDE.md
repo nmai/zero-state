@@ -16,6 +16,7 @@ npm run watch        # Watch mode for development
 npm run typecheck    # tsc --noEmit (covers src/ only)
 npm test             # vitest: unit tests + a jsdom smoke test (test/)
 npm run test:e2e     # Playwright: drives the real extension in Chromium (e2e/)
+npm run bench        # scripts/bench.mjs: how long a new tab takes to show the list, in real Chromium
 npm run pkg          # scripts/pkg.mjs: assemble manifest, static/, dist/, _locales/ into pkg/ for the store
 ```
 
@@ -70,6 +71,7 @@ src/
 test/                       # vitest: tree, validation, storage, export, ui (jsdom)
 e2e/                        # Playwright specs; fixtures.ts has the context setup and locator helpers
 scripts/pkg.mjs             # Cross-platform packaging script
+scripts/bench.mjs           # New-tab load benchmark; run it before and after a change to the startup path
 scripts/test.mjs            # npm test: runs vitest from an uppercase drive letter, which it needs on Windows
 scripts/version.mjs         # Syncs manifest.json's version during `npm version`; checks it against a release tag
 scripts/publish-chrome-web-store.mjs  # Uploads a zip via the Chrome Web Store API v2 and submits it for review
@@ -160,6 +162,7 @@ The console export format (`services/export.ts`) is versioned. If you change its
 - **Upgrade tests** (`e2e/upgrade.spec.ts`) seed storage with older versions' data before the page starts. `e2e/legacy-data/storage-2.0.0.json` was captured from the real 2.0.0 build (master at 2201a25) driven in Chromium, not written by hand. When a release changes what gets stored, capture its data the same way and add a test
 - **Save failures** (`e2e/save-failure.spec.ts`) go over the real 8 KB-per-key sync quota to make `chrome.storage` reject; `test/actions.test.ts` covers every action's rollback with a rejecting stub
 - **Screenshot baselines** in `e2e/visual.spec.ts-snapshots/` are compared pixel by pixel and are platform-specific: `-win32` and `-linux` are committed. The page sets no `font-family`, so the baselines depend on the OS's default sans-serif font; the Linux ones were generated on Ubuntu 24.04 (arm64), where that's Roboto. A Linux box with a different default font will fail them. On a platform without baselines, the visual tests fail and Playwright writes new `-<platform>.png` files. After an intentional visual change, regenerate with `npx playwright test --update-snapshots` and look at the images before committing
+- **Benchmark** (`npm run bench`) isn't a pass/fail test. The same code varies by up to 40 ms between runs on one laptop, so compare versions by alternating between them for a few runs each, never from one run of each. It opens tabs with `chrome.tabs.create()` and connects to each only after it has loaded. Don't port it to the Playwright fixtures: with Playwright attached, the blank frame before the list disappears from the results
 - `npm run typecheck` only covers `src/`; vitest and Playwright strip types from `test/` and `e2e/` without checking them
 - Not covered: the native prompt for the optional `favicon` permission, which Playwright can't click
 
