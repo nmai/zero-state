@@ -22,7 +22,7 @@ const SETTLE_MS = 400; // how long a tab gets to finish loading before we connec
 
 const { values: options } = parseArgs({
   options: {
-    items: { type: 'string', default: '10,40,70' }, // about 70 fit in the 8 KB sync quota
+    items: { type: 'string', default: '10,40,70' }, // the list holds up to 509
     runs: { type: 'string', default: '30' },
     headed: { type: 'boolean', default: false },
   },
