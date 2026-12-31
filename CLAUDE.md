@@ -39,7 +39,7 @@ There is no linter. The only CI is the release workflow (`.github/workflows/rele
 - **TypeScript** 5.8 with strict mode (plus `noUnusedLocals`/`noUnusedParameters`), targeting ES2022
 - **VanJS** 1.6.1: ultralight (~1.2 KB gzip) reactive UI framework. Kept deliberately over Alpine.js and other lightweight frameworks; see `REFACTOR_PLAN.md`
 - **esbuild** 0.28: bundler
-- **vitest** 3.2 + **jsdom**: unit and DOM smoke tests
+- **vitest** 5.0 + **jsdom**: unit and DOM smoke tests
 - **Playwright** 1.63: end-to-end tests against the real extension
 - **Chrome APIs**: `chrome.storage.sync`, `chrome.storage.onChanged`, `chrome.permissions`, `chrome.runtime`
 
@@ -70,6 +70,7 @@ src/
 test/                       # vitest: tree, validation, storage, export, ui (jsdom)
 e2e/                        # Playwright specs; fixtures.ts has the context setup and locator helpers
 scripts/pkg.mjs             # Cross-platform packaging script
+scripts/test.mjs            # npm test: runs vitest from an uppercase drive letter, which it needs on Windows
 scripts/version.mjs         # Syncs manifest.json's version during `npm version`; checks it against a release tag
 scripts/publish-chrome-web-store.mjs  # Uploads a zip via the Chrome Web Store API v2 and submits it for review
 .github/workflows/release.yml         # Tag-triggered release: test, package, submit to the store, GitHub release
@@ -154,7 +155,7 @@ The console export format (`services/export.ts`) is versioned. If you change its
 
 ## Testing
 
-- **Unit (`test/`)**: vitest. `ui.test.ts` runs under jsdom with a minimal `chrome` stub installed *before* the app modules are dynamically imported. VanJS batches DOM updates asynchronously, so tests wait (`flush()`) before asserting on the DOM
+- **Unit (`test/`)**: vitest. Run it with `npm test` (`npm test -- test/tree.test.ts` for one file), not `npx vitest`, which fails on Windows when the shell's path starts with a lowercase `c:`. `ui.test.ts` runs under jsdom with a minimal `chrome` stub installed *before* the app modules are dynamically imported. VanJS batches DOM updates asynchronously, so tests wait (`flush()`) before asserting on the DOM
 - **End-to-end (`e2e/`)**: Playwright loads the repo root as an unpacked extension in a fresh persistent Chromium profile per test and opens `chrome://newtab/`. `global-setup.ts` rebuilds `dist/app.js` first, and all external requests (favicons) are stubbed locally. Use the helpers in `fixtures.ts` (`treeItem`, `toggleEditMode`, `openSettings`, `storedList`, `storedSettings`, `openNewTab`) rather than raw selectors
 - **Upgrade tests** (`e2e/upgrade.spec.ts`) seed storage with older versions' data before the page starts. `e2e/legacy-data/storage-2.0.0.json` was captured from the real 2.0.0 build (master at 2201a25) driven in Chromium, not written by hand. When a release changes what gets stored, capture its data the same way and add a test
 - **Save failures** (`e2e/save-failure.spec.ts`) go over the real 8 KB-per-key sync quota to make `chrome.storage` reject; `test/actions.test.ts` covers every action's rollback with a rejecting stub
