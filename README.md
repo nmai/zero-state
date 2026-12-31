@@ -38,6 +38,7 @@ npm run build-min  # minified production build
 npm run typecheck  # tsc --noEmit
 npm test           # vitest unit + jsdom smoke tests
 npm run test:e2e   # playwright: drives the extension in real Chromium (once: npx playwright install chromium)
+npm run bench      # how long a new tab takes to show the list (needs the same Chromium)
 ```
 
 Load the repo root as an unpacked extension (`chrome://extensions` → Developer mode → Load unpacked); `manifest.json` points at `static/` and `dist/`. `npm run pkg` assembles a loadable package in `pkg/`. Versioning, releases, and publishing to the Chrome Web Store are described in [DEPLOYMENT.md](DEPLOYMENT.md).
@@ -49,6 +50,10 @@ Load the repo root as an unpacked extension (`chrome://extensions` → Developer
 Screenshot baselines in `e2e/visual.spec.ts-snapshots/` are platform-specific; Windows and Linux baselines are committed. The Linux ones assume Roboto as the default sans-serif font (Ubuntu 24.04). After an intentional visual change, regenerate them with `npx playwright test --update-snapshots`.
 
 Not covered: the native prompt for the optional `favicon` permission, which Playwright cannot click. That flow stays manual.
+
+### Benchmark
+
+`npm run bench` measures the flash when a new tab opens. It loads a minified build in headless Chromium, saves sample lists of 10, 40 and 70 items, opens 30 real new tabs for each, and prints the median time to each step, up to the list being visible. "Blank frame first" is how often an empty page was shown before the list. Options go after `--`: `npm run bench -- --items 70 --runs 100 --headed`. Results depend on the machine and how busy it is: the same code has measured anywhere from 60 to 100 ms at 70 items on one laptop. To compare two versions, alternate between them for a few runs each.
 
 ### Backup and restore from the console
 
