@@ -44,3 +44,24 @@ clear
 // Event listener
 onChanged
 ```
+
+## New-tab load times
+
+Measured 2026-12-31 with `npm run bench`'s script: median ms from requesting a tab to the list being visible.
+
+| Version | VanJS | 10 items | 40 items | 70 items | 200 items | 500 items |
+|---|---|---|---|---|---|---|
+| v2.1.0 (57b366a) | 1.5.3 | 46 | 66 | 86 | - | - |
+| master (ebdf726) | 1.6.1 | 45 | 68 | 87 | - | - |
+| master again, as a control | 1.6.1 | 42 | 62 | 86 | - | - |
+| storage/per-node-keys (0f7375e) | 1.6.1 | 45 | 62 | 86 | 158 | 162 |
+
+- No measurable difference between the versions: identical code (the two master rows) differs by up to 6 ms.
+- "-" means the list doesn't fit in that version's storage (8kb in one key).
+- Where the time goes on master at 70 items: about 26 ms until our JS starts, 1 ms reading storage, 4 ms building the list, 54 ms until Chrome has drawn it.
+- Reading storage on per-node-keys takes about 0.2 ms longer than on master at 70 items, and about 5 ms in all at 500.
+- Most tabs (62-84% at 10 to 70 items) showed a blank frame before the list.
+
+Setup: headless Chromium 153, Windows 11 laptop (i9-13900H). 10 to 70 items: 8 rounds of 20 tabs per version, rotating the order each round. 200 and 500 items: 3 rounds of 20 tabs. Every version was built minified with the same esbuild. Compare only with runs from the same machine, and re-measure the baseline alongside any new version.
+
+Not measured: the first tab after the browser starts (about 260 ms in a quick check), and per-node-keys loading a list still saved in the old format.

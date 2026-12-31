@@ -9,9 +9,10 @@
     "build-min": "esbuild src/app.ts --bundle --sourcemap --outfile=dist/app.js --minify",
     "watch": "esbuild --watch src/app.ts --bundle --sourcemap --outfile=dist/app.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "node scripts/test.mjs",
     "pkg": "node scripts/pkg.mjs",
     "test:e2e": "playwright test",
+    "bench": "node scripts/bench.mjs",
     "version": "node scripts/version.mjs sync && git add manifest.json"
   },
   "repository": {
